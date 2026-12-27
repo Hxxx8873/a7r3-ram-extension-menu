@@ -82,6 +82,7 @@
 | 第 4 页 | **自动保存设置到卡** | 开关 | 修改拓展菜单任意参数约 `1.5 s` 后自动写入 SD 卡 `A7R3EXT\CONFIG.CFG`（开机注入后自动读取还原） |
 | 第 4 页 | **立即保存全部设置** | 执行 | 立刻将拓展菜单全部当前设置保存至 SD 卡 `A7R3EXT\CONFIG.CFG` |
 | 第 4 页 | **恢复全部默认设置** | 执行 | 一键将拓展菜单内所有增强开关、遮罩、5GHz Wi-Fi、LUT 与浮窗快捷键、包围对焦、视频、屏幕校色、扩展长曝与 STAPLE 追焦恢复为默认状态 |
+| 第 3 页（当前源码） | **USB RAW直出** | 开关 | **默认关闭**；开启后按需加载 `A7R3EXT\A7R3_DMA.KO`（自动创建 `/tmp_bt/a7r3_dma`），解锁 PC 遥控 USB 3.0 `bMaxBurst=15` 与 DMA330 DDR1 42MP cRAW 连拍直出（纯 USB `395.15 MB/s` / 帧拉取峰值 `323.31 MB/s` / 89 张 0 漏帧，配置键 `ptp_raw`）。配套工具：[`tools/pc_ptp_raw.py`](tools/pc_ptp_raw.py) / [`tools/arw_dng.py`](tools/arw_dng.py) |
 
 ### 模块与源码对应关系
 
@@ -93,6 +94,7 @@
 - 扩展长曝档位（M 档 >30" 虚拟定时长曝与跨核 UIPC 收帘）：[`src/modules/a7r3_long_exp.c`](src/modules/a7r3_long_exp.c) / [`src/modules/a7r3_long_exp.h`](src/modules/a7r3_long_exp.h)
 - STAPLE 追踪增强（拍照与视频锁定 AF 引擎切换）：[`src/modules/a7r3_staple_track.c`](src/modules/a7r3_staple_track.c) / [`src/modules/a7r3_staple_track.h`](src/modules/a7r3_staple_track.h)
 - 统一 SD 卡配置持久化（`A7R3EXT\CONFIG.CFG`，含自动防抖保存与 `DCAL.CFG` 迁移）：[`src/modules/a7r3_config.c`](src/modules/a7r3_config.c) / [`src/modules/a7r3_config.h`](src/modules/a7r3_config.h)
+- USB 3.0 PC Remote 42MP cRAW 连拍直出（默认关闭，按需加载 `prebuilt/a7r3_dma.ko`）：[`src/modules/a7r3_ptp_raw.c`](src/modules/a7r3_ptp_raw.c) / [`src/modules/a7r3_ptp_raw.h`](src/modules/a7r3_ptp_raw.h) / PC 接收与解码 [`tools/pc_ptp_raw.py`](tools/pc_ptp_raw.py) / [`tools/arw_dng.py`](tools/arw_dng.py)（验收报告见 [`experiments/phase1c_ptp_raw/ACCEPTANCE.md`](experiments/phase1c_ptp_raw/ACCEPTANCE.md)）
 - 包围对焦与连拍组管理：[`src/modules/a7r3_focus_bracket.c`](src/modules/a7r3_focus_bracket.c) / [`src/modules/a7r3_focus_bracket.h`](src/modules/a7r3_focus_bracket.h)
 - 视频高码率 / 1080p 超采 / H.265 实验性封装：[`src/modules/a7r3_video_mod.c`](src/modules/a7r3_video_mod.c) / [`src/modules/a7r3_hevc_mux.c`](src/modules/a7r3_hevc_mux.c)
 - UI 60fps 与滚动动画加速：[`src/modules/a7r3_perf_fix.c`](src/modules/a7r3_perf_fix.c) / [`src/modules/a7r3_perf_fix.h`](src/modules/a7r3_perf_fix.h)
@@ -120,7 +122,7 @@
 ## 快速开始
 
 > [!TIP]
-> **macOS（Apple Silicon）用户**：这是一款适用于 Apple Silicon（arm64）Mac 的图形化一键注入工具，**纯 RAM 注入、非固化版**（不写相机 Flash / NAND）。运行 `macos/build_app.sh` 可生成原生 **`A7R3 一键注入.app`**（AppKit 界面，无需 LLVM、无需 pip 安装依赖，需系统已有 Python 3.10+）。已由 Hxxx 在 Apple Silicon / macOS 15.8.4 + ILCE-7RM3 v3.10 真机实测：一次管理员授权完成 Mass Storage → Service Mode，随后普通用户权限纯 RAM 部署。使用方法、权限与 SIP 说明、构建方式见 [docs/MACOS_INJECTOR.md](docs/MACOS_INJECTOR.md)。
+> **macOS（Apple Silicon）用户**：这是一款适用于 Apple Silicon（arm64）Mac 的图形化一键注入工具，**纯 RAM 注入、非固化版**（不写相机 Flash / NAND）。运行 `macos/build_app.sh` 可生成原生 **`A7R3 一键注入.app`**，运行 `macos/build_dmg.sh` 可生成带背景的拖入「应用程序」式 DMG 安装镜像（当前 app v2.5.0，**配套上游 `v3.4`（提交 `64902c8`）**：拾影风格界面 + 功能自选注入，支持完整 27 / 摄影 19 / 视频 14 / 精简 7 四套预设及「自定义」逐项勾选、全选 / 全不选、依赖自动联动；未勾选的功能、子菜单与空分组都不会出现在相机拓展菜单里，可见项按每页最多 6 行撑满再翻页；关于页面标注配套上游版本 v3.4（提交 64902c8）；AppKit 宿主 + SwiftUI 视图；**App 已内置 Python 3.14.7 运行时，客户电脑无需安装 Python**，用内置预设也无需本机 LLVM / pip 安装依赖）。v1.0.0 已由 Hxxx 在 Apple Silicon / macOS 15.8.4 + ILCE-7RM3 v3.10 真机实测：一次管理员授权完成 Mass Storage → Service Mode，随后普通用户权限纯 RAM 部署；v2.5.0 已完成本地构建、113 项自检、35 个菜单布局场景测试与界面走查，上游 v3.4 新功能（白平衡增强套件、USB 3.0 PTP RAW 直出）与分组菜单裁剪的真机表现待复测。客户首次打开被 Gatekeeper 拦截时见 **[《客户首次打开与放行指南》](docs/客户首次打开与放行指南.md)**（随构建同时复制为 App 包外的 `首次打开与放行指南.md`）；使用方法、权限与 SIP 说明、构建方式见 [docs/MACOS_INJECTOR.md](docs/MACOS_INJECTOR.md)。
 
 ### 方式一：普通体验用户（Windows 全自动一键注入 — 免装 LLVM、免手动 Zadig，已真机验证）
 
@@ -158,7 +160,7 @@
      ```powershell
      winget install LLVM.LLVM
      ```
-   - **macOS**：原生图形界面见 [docs/MACOS_INJECTOR.md](docs/MACOS_INJECTOR.md)：`macos/build_app.sh` 生成 **`A7R3 一键注入.app`**，已由 **Hxxx** 在 Apple Silicon / macOS 15.8.4 + ILCE-7RM3 v3.10 真机实测（测试机 SIP 为 disabled；实现不依赖关闭 SIP，但 SIP 启用环境尚未实测）。若要从源码重编译 `.so`，还需 `brew install llvm libusb`（勿用缺 `ld.lld` 的 Xcode 自带 `/usr/bin/clang`）。
+   - **macOS**：原生图形界面见 [docs/MACOS_INJECTOR.md](docs/MACOS_INJECTOR.md)：`macos/build_app.sh` 生成 **`A7R3 一键注入.app`**（v2.5.0，配套上游 v3.4 / `64902c8`；内置四套功能变体（27/19/14/7 项）与完整 Python 3.14.7 运行时，约 77 MB；支持「自定义」按钮进入逐项勾选、全选 / 全不选，未勾选的功能、子菜单与空分组从拓展菜单剔除，可见项按每页最多 6 行撑满再翻页；关于页面标注配套上游版本 v3.4（提交 64902c8））；v1.0.0 已由 **Hxxx** 在 Apple Silicon / macOS 15.8.4 + ILCE-7RM3 v3.10 真机实测（测试机 SIP 为 disabled；实现不依赖关闭 SIP，但 SIP 启用环境尚未实测），v2.5.0 已通过本地构建、113 项自检、35 项菜单布局测试与搬移自包含验证，真机待复测。构建打包 Python 运行时需要构建机安装 python.org framework 版 Python 3.10+（当前用 3.14.7）；若要从源码重编译 `.so` 或使用自定义组合现场编译，还需 `brew install llvm libusb`（勿用缺 `ld.lld` 的 Xcode 自带 `/usr/bin/clang`）。
    - **Linux (Ubuntu/Debian)**：`sudo apt install clang lld llvm libusb-1.0-0`（需配置 Sony `054c` `udev` 规则或用 `sudo` 运行；Linux 同样未在真机外围完成批量用户回归）。
 3. **编译并部署**：
    - **Windows 一键重新编译 + 注入 + 还原驱动**：
@@ -312,7 +314,7 @@ a7r3-ram-extension-menu/
 ├── 打包自定义LUT.bat                  # Windows 一键将 lut_cubes/ 下的 .cube 转为 custom-cubes.zplook（CRLF）
 ├── lut_cubes/                         # 放置用户自己的 .cube LUT（按 std/slog2/slog3/hlg 子目录或文件名自动识别；内容 gitignore）
 ├── prebuilt/                          # 随仓库内置纯原创预编译 .so / .ko / default-18.bin / a7r3-log-rec709.zplook（开箱即用，零专有固件字节）
-├── macos/                             # macOS 原生 AppKit 界面（A7R3 一键注入.app）：源码、图标、Info.plist、build_app.sh
+├── macos/                             # macOS 原生界面（A7R3 一键注入.app v2.5.0，配套上游 v3.4，AppKit 宿主 + SwiftUI + 内置 Python 运行时）：源码、图标、Info.plist、build_app.sh、build_dmg.sh、--self-test
 ├── sd_card/                           # （gitignore，由 export_sd_pack.py 生成）固化入口拷卡目录 A7R3EXT/ + LUT/
 ├── src/
 │   ├── core/                          # 核心 SDK：系统调用、显存读取、绘制、输入与按键钩子
@@ -351,6 +353,7 @@ a7r3-ram-extension-menu/
     ├── LESSONS_LEARNED.md             # 实机调试踩坑记录与根因分析
     ├── TODO.md                        # 待办路线图与已知问题追踪
     ├── MACOS_INJECTOR.md              # macOS 原生 App：使用、权限、验证与构建说明
+    ├── 客户首次打开与放行指南.md        # 给最终客户的首次打开 / Gatekeeper 放行指南（随构建复制到 App 与输出目录）
     └── AGENT_PROMPT.md                # 给 AI Agent 的环境准备与离线自检提示词
 ```
 
@@ -392,6 +395,7 @@ a7r3-ram-extension-menu/
 - **[完整版操作手册（详细版）(docs/OPERATION_MANUAL.md)](docs/OPERATION_MANUAL.md)**
 - **[小白版操作手册 (docs/OPERATION_MANUAL_BEGINNER.md)](docs/OPERATION_MANUAL_BEGINNER.md)**
 - **[macOS 一键注入 App（使用、权限、验证与构建）(docs/MACOS_INJECTOR.md)](docs/MACOS_INJECTOR.md)**
+- **[macOS 客户首次打开与放行指南 (docs/客户首次打开与放行指南.md)](docs/客户首次打开与放行指南.md)**
 - **[相机变砖免责与合规声明 (DISCLAIMER.md)](DISCLAIMER.md)**
 - **[二次开发、Issue 与 PR 规范 (CONTRIBUTING.md)](CONTRIBUTING.md)**
 - **[引用工程、外部依赖与致谢 (CREDITS.md)](CREDITS.md)**

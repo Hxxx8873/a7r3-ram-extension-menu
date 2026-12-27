@@ -1,5 +1,9 @@
 import Cocoa
 
+if CommandLine.arguments.contains("--self-test") {
+    exit(SelfTest.run())
+}
+
 private func makeMainMenu() -> NSMenu {
     let mainMenu = NSMenu()
     let appName = (Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String) ?? "A7R3 一键注入"
