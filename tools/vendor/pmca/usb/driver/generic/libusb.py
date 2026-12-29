@@ -1,5 +1,6 @@
 """A wrapper to use libusb. Default on linux, on Windows you have to install a generic driver for your camera"""
 
+import errno
 import os
 
 import usb.core
@@ -79,10 +80,12 @@ class UsbBackend(BaseUsbBackend):
   try:
    if self.dev.is_kernel_driver_active(0):
     self.dev.detach_kernel_driver(0)
-  except Exception:
-   # macOS 15: detach_kernel_driver returns EACCES for DriverKit-owned devices;
-   # the camera is already in service mode, so continue and let auth try.
+  except NotImplementedError:
    pass
+  except usb.core.USBError as exc:
+   # macOS 15: DriverKit-owned devices return EACCES; the camera is already in service mode.
+   if exc.errno != errno.EACCES:
+    raise
 
  def clearHalt(self, ep):
   self.dev.clear_halt(ep)

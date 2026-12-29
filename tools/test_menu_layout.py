@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Host-side check of v3.4 Tab7 grouped menu filtering and page packing."""
 
+import atexit
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -174,6 +176,7 @@ def main():
         return 1
     cc = os.environ.get("CC", "clang")
     tmp = Path(tempfile.mkdtemp(prefix="a7r3-menu-layout-"))
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)
     probe = tmp / "probe.c"
     probe.write_text(PROBE)
     features = manifest["features"]

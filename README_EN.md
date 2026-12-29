@@ -121,7 +121,7 @@ After successful injection, pressing `MENU` on the camera shows a stock-style **
 ## Quick start
 
 > [!TIP]
-> **macOS (Apple Silicon) users**: this is a GUI one-click injection tool for Apple Silicon (arm64) Macs — **pure-RAM injection, non-persistent edition** (it does not write to the camera's Flash / NAND). Run `macos/build_app.sh` to produce a native **`A7R3 一键注入.app`** (AppKit UI; no LLVM or pip install needed — a system Python 3.10+ is required). Verified on real hardware by Hxxx: Apple Silicon / macOS 15.8.4 + ILCE-7RM3 v3.10. A single administrator prompt performs Mass Storage → Service Mode; pure-RAM deployment then runs as the normal user. See [docs/MACOS_INJECTOR.md](docs/MACOS_INJECTOR.md) (Chinese) for usage, permissions/SIP notes and build details.
+> **macOS (Apple Silicon) users**: this is a GUI one-click injection tool for Apple Silicon (arm64) Macs — **pure-RAM injection, non-persistent edition** (it does not write to the camera's Flash / NAND). Run `macos/build_app.sh` to produce a native **`A7R3 一键注入.app`** (AppKit UI; the App bundles its own Python 3.14.7 runtime, so no system Python, LLVM, or pip install is needed at runtime; building from source requires a python.org framework Python 3.10+). Verified on real hardware by Hxxx: Apple Silicon / macOS 15.8.4 + ILCE-7RM3 v3.10. A single administrator prompt performs Mass Storage → Service Mode; pure-RAM deployment then runs as the normal user. See [docs/MACOS_INJECTOR.md](docs/MACOS_INJECTOR.md) (Chinese) for usage, permissions/SIP notes and build details.
 
 ### Method 1: Regular users (Windows fully automatic one-click injection — no LLVM, no manual Zadig, verified on real hardware)
 

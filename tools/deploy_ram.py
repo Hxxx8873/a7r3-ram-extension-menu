@@ -626,10 +626,11 @@ def read_mem_bytes(sh, reader: str, addr: int, length: int) -> bytes:
 
 
 def preflight_known_firmware(sh, reader: str, maps: str, force: bool = False) -> None:
-    """Read v3.10 anchors read-only before any file upload / hook install.
+    """Read v3.10 anchors read-only after the two /tmp_bt helpers, before payload upload / hooks.
 
     The .so only validates offsets when Tab7 installs, i.e. after input/dual/pb/sfx
-    hooks are already live.  This preflight runs earlier and aborts on mismatch.
+    hooks are already live.  This preflight runs before the payload .so is uploaded
+    and aborts on mismatch.
     Lazy PLT slots are tolerated: a GOT value may still point into libObj's .plt
     before the first call.
     """
@@ -668,7 +669,7 @@ def preflight_known_firmware(sh, reader: str, maps: str, force: bool = False) ->
         if not good:
             bad.append(name)
     if bad:
-        msg = f"固件偏移预检未通过: {bad}。当前仅支持 ILCE-7RM3 v3.10，未写入任何文件。"
+        msg = f"固件偏移预检未通过: {bad}。当前仅支持 ILCE-7RM3 v3.10，未上传功能载荷或安装钩子。"
         if force:
             print(f"[!] {msg}（--force 继续）")
         else:

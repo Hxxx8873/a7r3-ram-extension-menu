@@ -205,8 +205,14 @@ fi
 
 echo "[6/7] Bundling repo, Python runtime, Python packages, and libusb..."
 /usr/bin/rsync -a \
-  --exclude '.git' --exclude '.env.local' --exclude '__pycache__' \
-  --exclude '*.pyc' --exclude '.DS_Store' \
+  --exclude '.git' --exclude '.env.local' --exclude '__pycache__' --exclude '*.pyc' \
+  --exclude '.DS_Store' --exclude '.venv' --exclude 'venv' \
+  --exclude '.vscode' --exclude '.idea' --exclude 'CLAUDE.md' \
+  --exclude 'firmware' --exclude 'extraction' --exclude 'experiments' \
+  --exclude 're_notes' --exclude 'lut_cubes' \
+  --exclude '*.cube' --exclude '*.CUBE' --exclude '*.local.h' \
+  --exclude 'src/md3_demo_labels.h' \
+  --exclude '*.log' --exclude '*.raw' --exclude '*.dump' \
   "$ROOT/" "$RESOURCES/repo/"
 
 PY_RUNTIME="$RESOURCES/python-runtime"

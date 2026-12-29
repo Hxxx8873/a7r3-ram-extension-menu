@@ -222,6 +222,11 @@ int main(int argc, char **argv)
 
     IOReturn r = (*dev)->USBDeviceOpenSeize(dev);
     printf("open_seize 0x%x (%s)\n", r, ret_name(r));
+    if (r != kIOReturnSuccess) {
+        fprintf(stderr, "open_seize failed: %s\n", ret_name(r));
+        (*dev)->Release(dev);
+        return 6;
+    }
 
     r = (*dev)->USBDeviceReEnumerate(dev, CAPTURE_DEVICE_MASK);
     printf("capture 0x%x (%s)\n", r, ret_name(r));
@@ -234,6 +239,12 @@ int main(int argc, char **argv)
     (*dev)->USBDeviceClose(dev);
     r = (*dev)->USBDeviceOpenSeize(dev);
     printf("reopen 0x%x (%s)\n", r, ret_name(r));
+    if (r != kIOReturnSuccess) {
+        fprintf(stderr, "reopen failed: %s\n", ret_name(r));
+        (*dev)->USBDeviceReEnumerate(dev, 0);
+        (*dev)->Release(dev);
+        return 7;
+    }
 
     // The capture republishes the interface the kernel driver was torn off.
     IOUSBInterfaceInterface700 **intf = NULL;
