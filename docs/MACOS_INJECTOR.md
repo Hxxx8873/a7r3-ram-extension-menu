@@ -37,6 +37,21 @@
 | 上游源码缺口处理 | 公开的 v3.4 源码 `src/modules/a7r3_ptp_raw.c` 引用 `experiments/phase1c_ptp_raw/a7r3_dma_abi.h`，而 `experiments/` 被上游 `.gitignore` 忽略、仓库没有该文件；本仓库依据 `prebuilt/a7r3_dma.ko` 的 ioctl 与 `tools/pc_ptp_raw.py` 的结构体布局，把 ABI 头文件和结构体定义落到 `src/modules/a7r3_dma_abi.h` 并改 include，交叉编译通过。**这是按逆向信息重建的头文件，只经过编译验证，PTP RAW 功能尚未真机测试** |
 | 未覆盖 | 未连接相机做真实注入；未覆盖 Intel Mac、macOS 12–14、SIP 启用环境、其他机型或固件；v3.4 新增 `wb_ext` / `ptp_raw` 及分组菜单裁剪未上机验证 |
 
+
+### 上游 `main` 核对说明（`a7r3_dma_abi.h`）
+
+对本 PR 里唯一一处补上游 v3.4 源码缺口的改动做如下核对（2026-12-29，上游 `main` 为 `a990445`，v3.4 为 `64902c8`）：
+
+- `main`（`a990445`）不含 `src/modules/a7r3_ptp_raw.c`，也不含 `a7r3_dma_abi.h`（`git ls-tree -r --name-only a990445 | grep -E 'a7r3_dma_abi|a7r3_ptp_raw'` 无输出）；这两项只来自 `feat/native-tab7-a1`（`64902c8`）的 v3.4。
+- `64902c8` 的树里有 `src/modules/a7r3_ptp_raw.c`、`a7r3_ptp_raw.h`，但没有它引用的 `experiments/phase1c_ptp_raw/a7r3_dma_abi.h`。上游 `.gitignore:63` 忽略整个 `experiments/`，该头文件不在公开 v3.4 树中。原样编译报：`src/modules/a7r3_ptp_raw.c:7:10: fatal error: '../../experiments/phase1c_ptp_raw/a7r3_dma_abi.h' file not found`。
+- 因此本 PR 对 v3.4 的 `a7r3_ptp_raw.c` 只改了第 7 行 include 路径，没有改任何功能代码。`a7r3_dma_abi.h` 是新增的、只服务于 v3.4 `ptp_raw` 的 ABI 头，不来自 `main`，也没有改动 `main` 的任何已有文件。
+- 重建依据（均可在仓库内复核）：
+  - `tools/pc_ptp_raw.py:122` 把回包 `<6I` 解成 `magic, dma_size, max_chunk, slots, stride, flags`；`:162-168` 的 payload 前 5 个 `u32` 是 `write_seq, armed, last_pa, last_bytes, count`，随后是 `min(count, 128)` 条、每条 16 字节的 `seq, pa, bsz, ts_ms` → `A7R3_DMA_SLOT_CAP 128` 和 `struct a7r3_dma_slots_info` 的 5×u32 + 128 槽位。
+  - `tools/pc_ptp_raw.py:38`：`CRAW_FRAME_BYTES = 42560000  # 8000 x 5320`。
+  - `src/modules/a7r3_ptp_raw.c:759` 在 `send_buf + 28` 写入 `A7R3_CRAW_SLOT_STRIDE`（`0x02a00000`）。
+  - `prebuilt/a7r3_dma.ko` 的 `dma_dev_ioctl` 字面池（文件偏移 `0xe38` / `0xe40`）为 `0x88144102`（`A7R3_DMA_IOC_SLOTS`）/ `0xc0144101`（`A7R3_DMA_IOC_COPY`）；字符串里有 `/tmp_bt/a7r3_dma`。
+- 验证边界：只做了 AArch64 交叉编译（`full` / `photo` 等）验证，**没有真机验证 PTP RAW**。如果上游之后把原始 `a7r3_dma_abi.h` 或正式 ABI 头公开 / 合并，应优先用官方版本替换本文件并恢复原 include。
+
 ### v2.4.0 本地纸面 / 离线验证（2026-12-27，尚未真机验证，历史记录）
 
 | 项目 | 结果 |
